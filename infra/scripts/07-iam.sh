@@ -9,6 +9,14 @@ load_state
 
 : "${COGNITO_USER_POOL_ID:?run 01-cognito.sh first}"
 
+# Role assumed by EventBridge Scheduler to invoke the reminder Lambda (nothing else).
+awsl iam get-role --role-name "${APP}-scheduler-role" >/dev/null 2>&1 \
+  || awsl iam create-role --role-name "${APP}-scheduler-role" \
+       --assume-role-policy-document file://infra/iam/trust/scheduler-trust.json >/dev/null
+awsl iam put-role-policy --role-name "${APP}-scheduler-role" --policy-name invoke-reminder-only \
+  --policy-document file://infra/iam/scheduler-policy.json
+echo "role ${APP}-scheduler-role ready"
+
 for policy in infra/iam/policies/*.json; do
   name=$(basename "$policy" .json)
   role="${APP}-${name}-role"

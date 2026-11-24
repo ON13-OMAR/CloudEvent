@@ -9,8 +9,20 @@ cd "$(dirname "$0")/../.."
 load_state
 
 # path (no leading slash) | lambda function suffix
+#   proxy -> path/{proxy+} catches every sub-path;  exact -> only that resource.
+# API Gateway prefers the more specific static/exact resource, so different services can share
+# the /api/events prefix (event-api here; registration/notification add /{id}/registrations etc.).
 ROUTES=(
-  "api/auth|auth"
+  "api/auth|auth|proxy"
+  "api/venues|event-api|exact"
+  "api/venues/{id}|event-api|exact"
+  "api/events|event-api|exact"
+  "api/events/mine|event-api|exact"
+  "api/events/{id}|event-api|exact"
+  "api/events/{id}/status|event-api|exact"
+  "api/events/{id}/weather|event-api|exact"
+  "api/events/{id}/banner|event-api|exact"
+  "api/events/{id}/banner/upload-url|event-api|exact"
 )
 
 API_ID=$(awsl apigateway get-rest-apis --query "items[?name=='${APP}'].id | [0]" --output text)
@@ -45,13 +57,14 @@ wire() { # <resource id> <lambda fn name>
 
 ROOT=$(awsl apigateway get-resources --rest-api-id "$API_ID" --query "items[?path=='/'].id | [0]" --output text)
 for row in "${ROUTES[@]}"; do
-  IFS='|' read -r path suffix <<<"$row"
+  IFS='|' read -r path suffix mode <<<"$row"
   parent="$ROOT"
   IFS='/' read -ra parts <<<"$path"
   for part in "${parts[@]}"; do parent=$(ensure_resource "$parent" "$part"); done
-  proxy=$(ensure_resource "$parent" "{proxy+}")
-  wire "$proxy" "${APP}-${suffix}"
-  echo "route /${path}/{proxy+} -> ${APP}-${suffix}"
+  target="$parent"
+  [ "$mode" = "proxy" ] && target=$(ensure_resource "$parent" "{proxy+}")
+  wire "$target" "${APP}-${suffix}"
+  echo "route /${path}$([ "$mode" = "proxy" ] && echo '/{proxy+}') -> ${APP}-${suffix}"
 done
 
 awsl apigateway create-deployment --rest-api-id "$API_ID" --stage-name "$STAGE" >/dev/null

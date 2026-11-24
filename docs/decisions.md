@@ -50,3 +50,25 @@
 - **Secrets**: scripts accept values only via hidden prompts (`02-secrets.sh`). `--local-mongo` is a dev-only shortcut that stores the non-secret URI of the local `mongo` container (compose profile `local-db`); the real target stays MongoDB Atlas.
 - **IAM enforcement** is still off (`FLOCI_IAM_ENFORCE=false`). The seven least-privilege policies exist and are attached to per-Lambda roles by `07-iam.sh`; switching enforcement on needs the Floci deployer principal for the scripts and a check of how Floci maps Lambda role credentials. This is done together with ST-11 in Phase 3.
 - **Phase 0 hello Lambda removed** (history keeps the proof: commit `f2a706e`).
+
+## Phase 2 - event service findings and decisions
+
+| Item                              | Result                                                                                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nominatim from a Lambda container | Works (live). Needs `accept-language=en` or the city comes back localized (Arabic for Cairo). A 1.1 s throttle, an in-memory cache and a descriptive User-Agent follow the usage policy                                                           |
+| S3 presigned POST on Floci        | **Enforces** the policy: 3 MB upload -> `EntityTooLarge` (400), wrong `Content-Type` -> `AccessDenied` (403), valid PNG -> 204. Works with the Lambda role's temporary credentials                                                                |
+| curl `--form-string` uploads      | Floci answers 500 for curl multipart uploads of presigned POSTs; Node/browser `FormData` works. Evidence scripts therefore upload with Node, not curl                                                                                             |
+| Anonymous S3 access (ST-12)       | **Failed by default**: Floci served objects of a "private" bucket (Block Public Access on) to unsigned requests. Fixed with `FLOCI_SERVICES_S3_ENFORCE_AUTH=true` in compose; anonymous GET/LIST now 403, presigned URLs and SDK calls still work |
+| Public frontend bucket            | `put-bucket-policy` with a `*` principal is refused (`AccessDenied`, Block Public Policy is always enforced). Solve in Phase 6 (disable that bucket's public access block or serve via signed/proxied path)                                       |
+| EventBridge Scheduler             | `CreateSchedule` with `at(...)` accepted and listed (`cloudevents-reminder-<eventId>`); firing is verified in Phase 4 with the reminder Lambda                                                                                                    |
+| Direct Lambda invoke              | `event-internal` works through `aws lambda invoke`: reserve until FULL, release, and input validation (`FunctionError: Unhandled` for a malformed payload)                                                                                        |
+
+Design decisions:
+
+- **`organizerId` / `createdBy` store the Cognito `sub`** (string), not a Mongo ObjectId. It is what the verified token contains, so ownership checks need no user lookup. In the ER diagram this is a reference to `users.cognitoSub`.
+- **Venue clash is check-then-insert.** Two simultaneous creates for the same slot could both pass. Mitigation options (unique slot index / transaction) are listed as a limitation; the seat counter, which is the money-critical path, is fully atomic (`findOneAndUpdate` with `$expr`).
+- **Notifications are best-effort after the DB commit** (queue or scheduler failure is logged, the request still succeeds; `reminderScheduled=false` lets the 15-minute sweep catch up). A transactional outbox is the production improvement.
+- **Every 403 is audited in one place** (the shared error handler), including ownership failures raised inside services. `NO_ROLE` is audited by `authenticate`, which knows the actor.
+- **A draft can never hold registrations** (only published events accept them and there is no way back to draft), so "delete only drafts without registrations" is enforced as `status==='draft' && seatsTaken===0` without reading the registration service's collection.
+- **Weather**: 5-day OpenWeatherMap forecast, nearest 3-hour slot, cached 1 h on the event; `OUTDOOR_RAIN_RISK` when the venue is outdoors and (rain probability >= 50% or a thunderstorm/drizzle/rain condition). Missing API key -> 503 `WEATHER_NOT_CONFIGURED`; upstream failure after one retry -> 502.
+- **API Gateway** uses explicit resources for event-service routes (not a catch-all proxy) so registration-service and notification-service can share the `/api/events/{id}/...` prefix.
