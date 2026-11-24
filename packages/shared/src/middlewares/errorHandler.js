@@ -1,11 +1,12 @@
 const { AppError } = require('../utils/AppError');
 const { logger } = require('../utils/logger');
+const { recordAudit } = require('../utils/audit');
 
 /**
  * Last middleware. Maps errors to the standard envelope
  * { error: { code, message, details }, requestId } and never leaks stacks or internals.
  */
-const errorHandler = (err, req, res, _next) => {
+const errorHandler = async (err, req, res, _next) => {
   let appError = err;
   if (!(err instanceof AppError)) {
     if (err.type === 'entity.too.large') {
@@ -19,6 +20,11 @@ const errorHandler = (err, req, res, _next) => {
       );
       appError = new AppError(500, 'INTERNAL_ERROR', 'Internal server error');
     }
+  }
+  // Every authorization denial (role gate, ownership, self-protection) is audited in one place.
+  // NO_ROLE is audited by `authenticate`, which knows the actor.
+  if (appError.status === 403 && appError.code !== 'NO_ROLE') {
+    await recordAudit(req, { action: 'forbidden', result: 'denied', statusCode: 403 });
   }
   res.status(appError.status).json({
     error: {

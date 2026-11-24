@@ -14,6 +14,18 @@ const schema = z.object({
   AUDIT_TABLE: z.string().default('cloudevents-AuditLog'),
   NOTIFICATIONS_TABLE: z.string().default('cloudevents-Notifications'),
   SQS_QUEUE_URL: z.string().optional(),
+  BANNER_BUCKET: z.string().default('cloudevents-banners'),
+  /** Browser-reachable S3 endpoint used ONLY to sign presigned URLs (Lambda reaches S3 via AWS_ENDPOINT_URL). */
+  S3_PUBLIC_ENDPOINT: z.string().url().optional(),
+  NOMINATIM_URL: z.string().url().default('https://nominatim.openstreetmap.org'),
+  OPENWEATHER_URL: z.string().url().default('https://api.openweathermap.org'),
+  EVENT_INTERNAL_FUNCTION: z.string().default('cloudevents-event-internal'),
+  REMINDER_FUNCTION_ARN: z
+    .string()
+    .default('arn:aws:lambda:us-east-1:000000000000:function:cloudevents-notification-reminder'),
+  SCHEDULER_ROLE_ARN: z
+    .string()
+    .default('arn:aws:iam::000000000000:role/cloudevents-scheduler-role'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
 });
 

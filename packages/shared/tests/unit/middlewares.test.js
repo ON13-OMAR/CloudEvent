@@ -142,7 +142,7 @@ describe('requireRole', () => {
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
     expect(
-      ddb.commandCalls(PutCommand).some((c) => c.args[0].input.Item.action === 'authorize'),
+      ddb.commandCalls(PutCommand).some((c) => c.args[0].input.Item.action === 'forbidden'),
     ).toBe(true);
   });
   test('missing req.user -> 401', async () => {

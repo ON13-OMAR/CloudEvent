@@ -6,6 +6,15 @@ const { logger: defaultLogger } = require('../utils/logger');
  * Authorization headers and bodies are never logged.
  * @param {import('pino').Logger} [logger]
  */
+const requestFields = (req, res) => ({
+  requestId: req.id,
+  userId: req.user?.sub,
+  method: req.method,
+  path: (req.originalUrl || req.url).split('?')[0],
+  status: res.statusCode,
+  latencyMs: Date.now() - (req.startedAt || Date.now()),
+});
+
 const httpLogger = (logger = defaultLogger) =>
   pinoHttp({
     logger,
@@ -17,14 +26,11 @@ const httpLogger = (logger = defaultLogger) =>
     },
     customSuccessMessage: () => 'request completed',
     customErrorMessage: () => 'request failed',
-    customProps: (req, res) => ({
-      requestId: req.id,
-      userId: req.user?.sub,
-      method: req.method,
-      path: (req.originalUrl || req.url).split('?')[0],
-      status: res.statusCode,
-      latencyMs: Date.now() - (req.startedAt || Date.now()),
-    }),
+    // Built once per request when the response finishes (userId is only known after authenticate).
+    customSuccessObject: (req, res) => requestFields(req, res),
+    customErrorObject: (req, res, err) => ({ ...requestFields(req, res), err: err?.message }),
+    // pino-http would otherwise add its own `responseTime`/`req.id` keys
+    customAttributeKeys: { responseTime: 'responseTimeMs' },
   });
 
 /** Records the start time so latencyMs can be computed. Mount before httpLogger. */
