@@ -21,6 +21,8 @@ module.exports = {
   ...require('./utils/sqs'),
   ...require('./utils/pagination'),
   ...require('./utils/csv'),
+  ...require('./utils/weatherRules'),
+  ...require('./clients/openWeather'),
   ...require('./constants/roles'),
   ...require('./constants/eventStatus'),
   ...require('./constants/messageTypes'),

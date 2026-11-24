@@ -6,6 +6,7 @@ const { CognitoIdentityProviderClient } = require('@aws-sdk/client-cognito-ident
 const { S3Client } = require('@aws-sdk/client-s3');
 const { LambdaClient } = require('@aws-sdk/client-lambda');
 const { SchedulerClient } = require('@aws-sdk/client-scheduler');
+const { SESClient } = require('@aws-sdk/client-ses');
 const { getEnv } = require('./env');
 
 const cache = new Map();
@@ -33,6 +34,7 @@ const s3Client = () =>
     's3',
     () => new S3Client({ ...baseConfig(), forcePathStyle: Boolean(getEnv().AWS_ENDPOINT_URL) }),
   );
+const sesClient = () => memo('ses', () => new SESClient(baseConfig()));
 const schedulerClient = () => memo('scheduler', () => new SchedulerClient(baseConfig()));
 /** S3 client whose endpoint is the browser-reachable one, so presigned URLs work from the frontend. */
 const s3PresignClient = () =>
@@ -60,5 +62,6 @@ module.exports = {
   s3Client,
   s3PresignClient,
   schedulerClient,
+  sesClient,
   dynamoDocClient,
 };

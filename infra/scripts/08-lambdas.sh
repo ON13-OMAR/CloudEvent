@@ -12,10 +12,14 @@ load_state
 # Later phases append their functions here.
 EVENT_ENV="{\"SERVICE_NAME\":\"event-service\",\"BANNER_BUCKET\":\"${BANNER_BUCKET}\",\"S3_PUBLIC_ENDPOINT\":\"${FLOCI_ENDPOINT}\",\"SQS_QUEUE_URL\":\"${SQS_QUEUE_URL:-}\"}"
 REG_ENV="{\"SERVICE_NAME\":\"registration-service\",\"SQS_QUEUE_URL\":\"${SQS_QUEUE_URL:-}\",\"EVENT_INTERNAL_FUNCTION\":\"${APP}-event-internal\"}"
+NOTIF_ENV="\"SQS_QUEUE_URL\":\"${SQS_QUEUE_URL:-}\",\"SENDER_EMAIL\":\"${SENDER_EMAIL}\",\"APP_URL\":\"${FRONTEND_ORIGIN}\""
 REGISTRY=(
   "auth|services/auth-service/src/handlers/api.js|auth|auth|{\"SERVICE_NAME\":\"auth-service\"}"
   "event-api|services/event-service/src/handlers/api.js|event-api|event-api|${EVENT_ENV}"
   "registration-api|services/registration-service/src/handlers/api.js|registration-api|registration-api|${REG_ENV}"
+  "notification-api|services/notification-service/src/handlers/api.js|notification-api|notification-api|{\"SERVICE_NAME\":\"notification-service\",${NOTIF_ENV}}"
+  "notification-consumer|services/notification-service/src/handlers/queueConsumer.js|notification-consumer|notification-consumer|{\"SERVICE_NAME\":\"notification-consumer\",${NOTIF_ENV}}"
+  "notification-reminder|services/notification-service/src/handlers/reminder.js|notification-reminder|notification-reminder|{\"SERVICE_NAME\":\"notification-reminder\",${NOTIF_ENV}}"
   "event-internal|services/event-service/src/handlers/internal.js|event-internal|event-internal|{\"SERVICE_NAME\":\"event-internal\"}"
 )
 
@@ -32,6 +36,7 @@ base_env() {
 
 deploy_fn() {
   local key="$1" entry="$2" policy="$3" suffix="$4" extra="$5"
+  local timeout=15; [ "$suffix" = notification-consumer ] && timeout=30; [ "$suffix" = notification-reminder ] && timeout=60
   local fn="${APP}-${suffix}" role="arn:aws:iam::${ACCOUNT_ID}:role/${APP}-${policy}-role"
   echo "== ${fn}"
   node infra/scripts/build-lambda.mjs "$entry" "$suffix"
@@ -42,10 +47,10 @@ deploy_fn() {
     awsl lambda update-function-code --function-name "$fn" --zip-file "fileb://dist/${suffix}.zip" >/dev/null
     awsl lambda wait function-updated --function-name "$fn" 2>/dev/null || true
     awsl lambda update-function-configuration --function-name "$fn" --role "$role" \
-      --timeout 15 --memory-size 256 --environment "file://${envfile}" >/dev/null
+      --timeout $timeout --memory-size 256 --environment "file://${envfile}" >/dev/null
   else
     awsl lambda create-function --function-name "$fn" --runtime nodejs22.x --handler index.handler \
-      --role "$role" --zip-file "fileb://dist/${suffix}.zip" --timeout 15 --memory-size 256 \
+      --role "$role" --zip-file "fileb://dist/${suffix}.zip" --timeout $timeout --memory-size 256 \
       --environment "file://${envfile}" >/dev/null
   fi
 }

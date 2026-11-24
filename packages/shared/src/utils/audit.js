@@ -42,23 +42,87 @@ const recordAudit = async (req, { action, resource, result, statusCode, actor })
 };
 
 /**
- * Reads audit records for one day, optionally filtered by result (e.g. denied).
- * @param {string} date YYYY-MM-DD
- * @param {{result?: string, limit?: number}} [opts]
+ * Builds the Query input for one audit day. The sort key starts with an ISO timestamp, so a
+ * lower time bound is a key condition (cheap); other conditions are filters.
  */
-const queryAudit = async (date, { result, limit = 100 } = {}) => {
-  const res = await dynamoDocClient().send(
-    new QueryCommand({
-      TableName: getEnv().AUDIT_TABLE,
-      KeyConditionExpression: '#d = :d',
-      ExpressionAttributeNames: { '#d': 'date', ...(result ? { '#r': 'result' } : {}) },
-      ExpressionAttributeValues: { ':d': date, ...(result ? { ':r': result } : {}) },
-      ...(result ? { FilterExpression: '#r = :r' } : {}),
-      ScanIndexForward: false,
-      Limit: limit,
-    }),
-  );
-  return res.Items || [];
+const dayQuery = (date, { result, action, statusCode, since } = {}) => {
+  const names = { '#d': 'date' };
+  const values = { ':d': date };
+  const filters = [];
+  if (result) {
+    names['#r'] = 'result';
+    values[':r'] = result;
+    filters.push('#r = :r');
+  }
+  if (action) {
+    names['#a'] = 'action';
+    values[':a'] = action;
+    filters.push('#a = :a');
+  }
+  if (statusCode) {
+    names['#s'] = 'statusCode';
+    values[':s'] = statusCode;
+    filters.push('#s = :s');
+  }
+  let key = '#d = :d';
+  if (since) {
+    names['#sk'] = 'sk';
+    values[':since'] = since;
+    key += ' AND #sk >= :since';
+  }
+  return {
+    TableName: getEnv().AUDIT_TABLE,
+    KeyConditionExpression: key,
+    ExpressionAttributeNames: names,
+    ExpressionAttributeValues: values,
+    ...(filters.length ? { FilterExpression: filters.join(' AND ') } : {}),
+  };
 };
 
-module.exports = { recordAudit, queryAudit };
+/**
+ * Reads audit records of one day (newest first), following DynamoDB pagination until
+ * `limit` matching records were collected (Limit alone would count filtered-out items too).
+ * @param {string} date YYYY-MM-DD
+ * @param {{result?: string, action?: string, limit?: number}} [opts]
+ */
+const queryAudit = async (date, { result, action, limit = 100 } = {}) => {
+  const items = [];
+  let startKey;
+  do {
+    const res = await dynamoDocClient().send(
+      new QueryCommand({
+        ...dayQuery(date, { result, action }),
+        ScanIndexForward: false,
+        ExclusiveStartKey: startKey,
+      }),
+    );
+    items.push(...(res.Items || []));
+    startKey = res.LastEvaluatedKey;
+  } while (startKey && items.length < limit);
+  return items.slice(0, limit);
+};
+
+/**
+ * Counts audit records of one day matching the filters since an ISO timestamp.
+ * @param {string} date YYYY-MM-DD
+ * @param {{result?: string, action?: string, statusCode?: number, since?: string}} [filters]
+ * @returns {Promise<number>}
+ */
+const countAudit = async (date, filters = {}) => {
+  let total = 0;
+  let startKey;
+  do {
+    const res = await dynamoDocClient().send(
+      new QueryCommand({
+        ...dayQuery(date, filters),
+        Select: 'COUNT',
+        ExclusiveStartKey: startKey,
+      }),
+    );
+    total += res.Count || 0;
+    startKey = res.LastEvaluatedKey;
+  } while (startKey);
+  return total;
+};
+
+module.exports = { recordAudit, queryAudit, countAudit };
