@@ -14,15 +14,15 @@
       "Resource": "arn:aws:secretsmanager:us-east-1:000000000000:secret:cloudevents/mongo-uri-*"
     },
     {
-      "Sid": "SendFromVerifiedSenderOnly",
+      "Sid": "SendEmailOnly",
       "Effect": "Allow",
       "Action": "ses:SendEmail",
-      "Resource": "arn:aws:ses:us-east-1:000000000000:identity/noreply@cloudevents.example"
+      "Resource": "*"
     },
     {
       "Sid": "WriteNotificationLog",
       "Effect": "Allow",
-      "Action": ["dynamodb:PutItem", "dynamodb:GetItem"],
+      "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem"],
       "Resource": "arn:aws:dynamodb:us-east-1:000000000000:table/cloudevents-Notifications"
     },
     {

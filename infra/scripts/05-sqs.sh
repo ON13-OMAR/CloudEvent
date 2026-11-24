@@ -11,13 +11,13 @@ DLQ_ARN=$(awsl sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names
 
 attrs="$STATE_DIR/queue-attrs.json"
 jq -n --arg arn "$DLQ_ARN" '{
-  VisibilityTimeout: "60",
+  VisibilityTimeout: "120",
   MessageRetentionPeriod: "345600",
   SqsManagedSseEnabled: "true",
   RedrivePolicy: ({deadLetterTargetArn:$arn, maxReceiveCount:3} | tostring) }' > "$attrs"
 
-awsl sqs create-queue --queue-name "$QUEUE_NAME" --attributes "file://${attrs}" >/dev/null
-# create-queue is idempotent only for identical attributes; make sure they are applied on re-runs
+# create-queue fails when the queue exists with different attributes, so create bare and then apply them
+awsl sqs create-queue --queue-name "$QUEUE_NAME" >/dev/null
 QUEUE_URL=$(awsl sqs get-queue-url --queue-name "$QUEUE_NAME" --query QueueUrl --output text)
 awsl sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes "file://${attrs}" >/dev/null
 

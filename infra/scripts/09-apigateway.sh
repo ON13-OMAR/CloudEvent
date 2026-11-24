@@ -28,6 +28,14 @@ ROUTES=(
   "api/registrations/me|registration-api|exact"
   "api/registrations/checkin|registration-api|exact"
   "api/registrations/{id}|registration-api|exact"
+  "api/events/{id}/announcements|notification-api|exact"
+  "api/events/{id}/report|notification-api|exact"
+  "api/notifications/me|notification-api|exact"
+  "api/admin/stats|notification-api|exact"
+  "api/admin/users|notification-api|exact"
+  "api/admin/users/{id}/role|notification-api|exact"
+  "api/admin/users/{id}/status|notification-api|exact"
+  "api/admin/audit|notification-api|exact"
 )
 
 API_ID=$(awsl apigateway get-rest-apis --query "items[?name=='${APP}'].id | [0]" --output text)
