@@ -1,0 +1,12 @@
+/** SQS message types published by registration/event services and consumed by notification-service. */
+const MESSAGE_TYPES = Object.freeze({
+  REGISTRATION_CONFIRMED: 'REGISTRATION_CONFIRMED',
+  WAITLISTED: 'WAITLISTED',
+  WAITLIST_PROMOTED: 'WAITLIST_PROMOTED',
+  REGISTRATION_CANCELLED: 'REGISTRATION_CANCELLED',
+  EVENT_UPDATED: 'EVENT_UPDATED',
+  EVENT_CANCELLED: 'EVENT_CANCELLED',
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
+});
+
+module.exports = { MESSAGE_TYPES };
