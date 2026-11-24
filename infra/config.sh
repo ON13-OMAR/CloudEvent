@@ -3,9 +3,10 @@
 export AWS_REGION="us-east-1"
 export AWS_DEFAULT_REGION="$AWS_REGION"
 export FLOCI_ENDPOINT="http://localhost:4566"
-# Floci accepts any non-empty credentials (documented dummy values, not secrets).
-export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-test}"
-export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-test}"
+# Floci dummy credentials. With IAM enforcement on, the seeded deployer principal (floci/floci)
+# is the admin identity used by the deploy scripts; Lambdas use their own role credentials.
+export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-floci}"
+export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-floci}"
 export AWS_PAGER=""
 
 # Address Lambda containers use to reach Floci (compose service name on cloudevents-net).

@@ -11,9 +11,11 @@ load_state
 # Registry: key|entry file|IAM policy name|function name suffix|extra env (JSON object)
 # Later phases append their functions here.
 EVENT_ENV="{\"SERVICE_NAME\":\"event-service\",\"BANNER_BUCKET\":\"${BANNER_BUCKET}\",\"S3_PUBLIC_ENDPOINT\":\"${FLOCI_ENDPOINT}\",\"SQS_QUEUE_URL\":\"${SQS_QUEUE_URL:-}\"}"
+REG_ENV="{\"SERVICE_NAME\":\"registration-service\",\"SQS_QUEUE_URL\":\"${SQS_QUEUE_URL:-}\",\"EVENT_INTERNAL_FUNCTION\":\"${APP}-event-internal\"}"
 REGISTRY=(
   "auth|services/auth-service/src/handlers/api.js|auth|auth|{\"SERVICE_NAME\":\"auth-service\"}"
   "event-api|services/event-service/src/handlers/api.js|event-api|event-api|${EVENT_ENV}"
+  "registration-api|services/registration-service/src/handlers/api.js|registration-api|registration-api|${REG_ENV}"
   "event-internal|services/event-service/src/handlers/internal.js|event-internal|event-internal|{\"SERVICE_NAME\":\"event-internal\"}"
 )
 
