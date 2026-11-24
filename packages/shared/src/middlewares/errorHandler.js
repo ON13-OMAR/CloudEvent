@@ -21,6 +21,8 @@ const errorHandler = async (err, req, res, _next) => {
       appError = new AppError(500, 'INTERNAL_ERROR', 'Internal server error');
     }
   }
+  // picked up by the request logger so CloudWatch metric filters can match on the error code
+  res.locals.errorCode = appError.code;
   // Every authorization denial (role gate, ownership, self-protection) is audited in one place.
   // NO_ROLE is audited by `authenticate`, which knows the actor.
   if (appError.status === 403 && appError.code !== 'NO_ROLE') {

@@ -12,6 +12,7 @@ const requestFields = (req, res) => ({
   method: req.method,
   path: (req.originalUrl || req.url).split('?')[0],
   status: res.statusCode,
+  errorCode: res.locals?.errorCode,
   latencyMs: Date.now() - (req.startedAt || Date.now()),
 });
 
