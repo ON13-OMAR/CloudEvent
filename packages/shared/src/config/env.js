@@ -14,6 +14,9 @@ const schema = z.object({
   AUDIT_TABLE: z.string().default('cloudevents-AuditLog'),
   NOTIFICATIONS_TABLE: z.string().default('cloudevents-Notifications'),
   SQS_QUEUE_URL: z.string().optional(),
+  SENDER_EMAIL: z.string().email().default('noreply@cloudevents.example'),
+  /** Public URL of the web app, used for links in e-mails. */
+  APP_URL: z.string().url().default('http://localhost:5173'),
   BANNER_BUCKET: z.string().default('cloudevents-banners'),
   /** Browser-reachable S3 endpoint used ONLY to sign presigned URLs (Lambda reaches S3 via AWS_ENDPOINT_URL). */
   S3_PUBLIC_ENDPOINT: z.string().url().optional(),
