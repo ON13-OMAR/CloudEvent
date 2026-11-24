@@ -1,7 +1,0 @@
-{
-  "name": "@cloudevents/hello",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Phase 0 proof-of-platform Lambda (removed after Phase 0)",
-  "main": "src/handler.js"
-}

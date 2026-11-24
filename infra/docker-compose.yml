@@ -18,8 +18,20 @@ services:
       EXTRA_CORS_ALLOWED_ORIGINS: http://localhost:5173
     networks: [default]
 
+  # DEV-ONLY fallback database (not Atlas). Start with: docker compose --profile local-db up -d
+  # Reachable from Lambda containers as mongodb://mongo:27017/cloudevents. Production target is Atlas.
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    profiles: [local-db]
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
 volumes:
   floci-data:
+  mongo-data:
 
 networks:
   default:

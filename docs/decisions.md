@@ -24,3 +24,29 @@
 - Project layout, workspaces and tech stack follow `CLAUDE.md` exactly.
 - Git hooks live in `.githooks/` (`core.hooksPath` set by `npm run prepare`). The pre-commit hook **refuses to commit if gitleaks is missing**.
 - Phase 0 uses a throwaway `services/hello` Lambda; it is deleted before Phase 1 ends.
+
+## Phase 1 - verified on live Floci (resolves the earlier TO VERIFY items)
+
+| Item                                    | Result                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `*.execute-api.localhost.floci.io:4566` | Resolves on the dev machine; API Gateway invoke URL format confirmed                                                                                               |
+| `nodejs22.x` Lambda                     | Works (auth Lambda cold-starts, talks to Cognito, DynamoDB, Secrets Manager and Mongo)                                                                             |
+| Cognito issuer                          | `iss` = `http://floci:4566/<poolId>` (depends on `FLOCI_HOSTNAME`). JWKS: `<iss>/.well-known/jwks.json`, one RS256 key, `kid` = pool id                            |
+| Access token claims                     | `sub, token_use=access, client_id, iss, exp, username, cognito:groups`. **No `email`/`name` claim**, so the app gets email from the login body / Mongo mirror      |
+| ID token claims                         | `aud`, `cognito:username`, `cognito:groups`; `name`/`email` only if set as user attributes (SignUp sets them)                                                      |
+| JWT verification in Lambda              | `jose` + `createRemoteJWKSet(<iss>/.well-known/jwks.json)` works from inside the Lambda container. Checks signature, `iss`, `exp`, `token_use=access`, `client_id` |
+| Admin disable                           | Cognito reports `User is disabled.` as `NotAuthorizedException`; mapped to 403 `ACCOUNT_DISABLED`                                                                  |
+
+## Phase 1 - design decisions
+
+- **Express 4** (not 5): `express-mongo-sanitize` mutates `req.query`, which Express 5 makes read-only.
+- **Mongoose 8** (not 9): Mongoose 9 / driver 7 could not connect to the `mongodb-memory-server` binary ("Missing required sub-document 'driver'"). Mongoose 8 works everywhere.
+- **jose 5** (CommonJS-compatible, works under Jest and esbuild). `aws-jwt-verify` was not used because Floci's issuer is plain http.
+- **Authentication is verified in Express, not at API Gateway.** The gateway methods use `authorization-type NONE` and only route; Express verifies every JWT (defence in depth, and consistent with the spec).
+- **`authenticate` / `requireRole` / `validate` / limiters are factories** so tests inject a local key pair instead of Cognito and short rate limits.
+- **Role mirror:** the `users` collection is synced on login (role from `cognito:groups`). Authorization always uses the role in the verified token, never the database copy.
+- **Rate limiting** uses `express-rate-limit`'s in-memory store: it is per Lambda container, so limits are best-effort. Documented limitation; production would use API Gateway usage plans / WAF.
+- **Audit logging** is fire-and-forget (an audit failure is logged, never breaks the request). Written for login success/failure, 401, 403, 429 and registration.
+- **Secrets**: scripts accept values only via hidden prompts (`02-secrets.sh`). `--local-mongo` is a dev-only shortcut that stores the non-secret URI of the local `mongo` container (compose profile `local-db`); the real target stays MongoDB Atlas.
+- **IAM enforcement** is still off (`FLOCI_IAM_ENFORCE=false`). The seven least-privilege policies exist and are attached to per-Lambda roles by `07-iam.sh`; switching enforcement on needs the Floci deployer principal for the scripts and a check of how Floci maps Lambda role credentials. This is done together with ST-11 in Phase 3.
+- **Phase 0 hello Lambda removed** (history keeps the proof: commit `f2a706e`).
