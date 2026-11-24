@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOwnSecrets",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": ["arn:aws:secretsmanager:us-east-1:000000000000:secret:cloudevents/mongo-uri-*"]
+    },
+    {
+      "Sid": "SendFromVerifiedSenderOnly",
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": "arn:aws:ses:us-east-1:000000000000:identity/noreply@cloudevents.example"
+    },
+    {
+      "Sid": "WriteNotificationLog",
+      "Effect": "Allow",
+      "Action": "dynamodb:PutItem",
+      "Resource": "arn:aws:dynamodb:us-east-1:000000000000:table/cloudevents-Notifications"
+    },
+    {
+      "Sid": "OwnLogGroupOnly",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/cloudevents-notification-reminder:*"
+    }
+  ]
+}

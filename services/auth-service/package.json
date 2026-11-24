@@ -1,0 +1,14 @@
+{
+  "name": "@cloudevents/auth-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared platform component: register/login/refresh/me on top of Cognito",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/local.js"
+  },
+  "dependencies": {
+    "@cloudevents/shared": "*",
+    "serverless-http": "^3.2.0"
+  }
+}
