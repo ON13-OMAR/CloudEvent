@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Shared, non-secret configuration for all infra scripts. Source it: `. infra/config.sh`
+# Make tools installed on Windows visible in Git Bash (no-ops elsewhere)
+for d in "/c/Program Files/Amazon/AWSCLIV2" "/c/Program Files/Docker/Docker/resources/bin" "$HOME/AppData/Local/Microsoft/WinGet/Links"; do [ -d "$d" ] && PATH="$PATH:$d"; done
+export PATH
+
 export AWS_REGION="us-east-1"
 export AWS_DEFAULT_REGION="$AWS_REGION"
 export FLOCI_ENDPOINT="http://localhost:4566"
