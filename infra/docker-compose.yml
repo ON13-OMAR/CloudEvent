@@ -12,6 +12,9 @@ services:
       FLOCI_STORAGE_MODE: persistent
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
       FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: cloudevents-net
+      # Without this Floci serves S3 objects to anonymous callers even when Block Public Access is on
+      # (found in Phase 2: ST-12 failed). With it, unsigned requests are denied.
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: 'true'
       # Least-privilege demo (ST-11): switched to true in Phase 1 once roles/policies exist.
       FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: ${FLOCI_IAM_ENFORCE:-false}
       # Browser calls Cognito/API from the Vite dev server and the S3 website origin.
