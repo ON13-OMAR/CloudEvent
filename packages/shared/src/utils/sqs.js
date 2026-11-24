@@ -3,6 +3,7 @@ const { SendMessageCommand } = require('@aws-sdk/client-sqs');
 const { sqsClient } = require('../config/aws');
 const { getEnv } = require('../config/env');
 const { MESSAGE_TYPES } = require('../constants/messageTypes');
+const { logger } = require('./logger');
 
 /**
  * Publishes a typed message envelope to the notifications queue.
@@ -31,4 +32,18 @@ const publish = async (type, payload) => {
   return envelope.id;
 };
 
-module.exports = { publish };
+/**
+ * Like publish(), but never throws: used after the database change is already committed, where a
+ * queue failure must not fail the request (it is logged; a transactional outbox is the production fix).
+ * @returns {Promise<string|null>} envelope id, or null when publishing failed
+ */
+const publishBestEffort = async (type, payload) => {
+  try {
+    return await publish(type, payload);
+  } catch (err) {
+    logger.error({ type, err: err.message }, 'failed to enqueue notification');
+    return null;
+  }
+};
+
+module.exports = { publish, publishBestEffort };

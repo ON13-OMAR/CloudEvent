@@ -23,6 +23,11 @@ ROUTES=(
   "api/events/{id}/weather|event-api|exact"
   "api/events/{id}/banner|event-api|exact"
   "api/events/{id}/banner/upload-url|event-api|exact"
+  "api/events/{id}/registrations|registration-api|exact"
+  "api/events/{id}/feedback|registration-api|exact"
+  "api/registrations/me|registration-api|exact"
+  "api/registrations/checkin|registration-api|exact"
+  "api/registrations/{id}|registration-api|exact"
 )
 
 API_ID=$(awsl apigateway get-rest-apis --query "items[?name=='${APP}'].id | [0]" --output text)

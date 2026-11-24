@@ -16,7 +16,9 @@ services:
       # (found in Phase 2: ST-12 failed). With it, unsigned requests are denied.
       FLOCI_SERVICES_S3_ENFORCE_AUTH: 'true'
       # Least-privilege demo (ST-11): switched to true in Phase 1 once roles/policies exist.
-      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: ${FLOCI_IAM_ENFORCE:-false}
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: ${FLOCI_IAM_ENFORCE:-true}
+      # Admin identity (AdministratorAccess) used ONLY by the deploy scripts: access key id/secret 'floci'.
+      FLOCI_SERVICES_IAM_SEED_DEPLOYER_PRINCIPAL: 'true'
       # Browser calls Cognito/API from the Vite dev server and the S3 website origin.
       EXTRA_CORS_ALLOWED_ORIGINS: http://localhost:5173
     networks: [default]
