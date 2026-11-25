@@ -31,6 +31,9 @@ echo "bucket ${BANNER_BUCKET}: private, encrypted, CORS set"
 ensure_bucket "$FRONTEND_BUCKET"
 awsl s3api put-bucket-website --bucket "$FRONTEND_BUCKET" \
   --website-configuration '{"IndexDocument":{"Suffix":"index.html"},"ErrorDocument":{"Key":"index.html"}}'
+# Floci applies a default Block Public Access to new buckets; the public SITE bucket must not have it
+# (the banner bucket keeps all four settings). The bucket only ever holds the public, secret-free build.
+awsl s3api delete-public-access-block --bucket "$FRONTEND_BUCKET" >/dev/null 2>&1 || true
 policy_file="$STATE_DIR/frontend-policy.json"
 jq -n --arg b "$FRONTEND_BUCKET" '{Version:"2012-10-17",Statement:[{
     Sid:"PublicReadSiteFiles", Effect:"Allow", Principal:"*", Action:"s3:GetObject",
