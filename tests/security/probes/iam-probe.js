@@ -38,7 +38,18 @@ exports.handler = async () => {
       sqs.send(
         new SendMessageCommand({
           QueueUrl: process.env.SQS_QUEUE_URL,
-          MessageBody: '{"probe":true}',
+          MessageBody: JSON.stringify({
+            id: 'iam-probe-' + Date.now(),
+            type: 'ANNOUNCEMENT', // valid but harmless: the event does not exist, so nobody is e-mailed
+            version: 1,
+            occurredAt: new Date().toISOString(),
+            payload: {
+              eventId: '000000000000000000000000',
+              eventTitle: 'probe',
+              subject: 'probe',
+              body: 'probe',
+            },
+          }),
         }),
       ),
     ),

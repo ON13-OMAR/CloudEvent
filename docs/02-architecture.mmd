@@ -1,0 +1,84 @@
+flowchart TB
+  SPA["Browser<br/>React 18 SPA (Vite, HashRouter, Leaflet)"]
+
+  subgraph ext["External APIs (HTTPS)"]
+    direction LR
+    NOM["Nominatim<br/>geocoding"]
+    OWM["OpenWeatherMap<br/>5-day forecast"]
+  end
+
+  subgraph floci["Floci - local AWS emulator"]
+    direction TB
+    S3W[("S3 website bucket<br/>static frontend")]
+    APIGW["API Gateway (REST, stage dev)<br/>routes only - JWT checked in code"]
+
+    subgraph api["API Lambdas: Node 22 + Express + serverless-http"]
+      direction LR
+      AUTH["auth-service"]
+      EVT["event-api"]
+      REG["registration-api"]
+      NOT["notification-api"]
+    end
+
+    subgraph async["Internal and asynchronous Lambdas"]
+      direction LR
+      INT["event-internal<br/>reserve / release seat<br/>(IAM: registration role only)"]
+      CON["notification-consumer"]
+      REM["notification-reminder"]
+    end
+
+    SQS[["SQS notifications queue<br/>+ dead-letter queue"]]
+    SCH["EventBridge Scheduler<br/>at(start-24h) + rate(15 min)"]
+
+    subgraph data["AWS data and platform services"]
+      direction LR
+      COG["Cognito<br/>users + groups"]
+      DDB[("DynamoDB<br/>Notifications, AuditLog")]
+      S3B[("S3 banners<br/>private, SSE")]
+      SES["SES"]
+    end
+
+    CROSS["Cross-cutting for every Lambda:<br/>Secrets Manager (names only in env) - CloudWatch Logs,<br/>metric filters, alarms, SNS - one least-privilege IAM role each"]
+  end
+
+  ATLAS[("MongoDB Atlas<br/>users, venues, events, registrations,<br/>feedbacks, announcements")]
+
+  SPA -->|"GET static files"| S3W
+  SPA -->|"HTTPS + Bearer JWT"| APIGW
+  SPA -.->|"presigned POST (banner)"| S3B
+
+  APIGW --> AUTH
+  APIGW --> EVT
+  APIGW --> REG
+  APIGW --> NOT
+
+  AUTH -->|"SignUp, InitiateAuth, groups"| COG
+  EVT -->|"geocode"| NOM
+  EVT -->|"forecast"| OWM
+  EVT -->|"presign, HeadObject"| S3B
+  EVT -->|"CreateSchedule"| SCH
+  REG ==>|"Lambda Invoke (sync)"| INT
+  NOT -->|"history, audit"| DDB
+  NOT -->|"admin users, roles"| COG
+
+  EVT -->|"EVENT_UPDATED / CANCELLED"| SQS
+  REG -->|"REGISTRATION_*, WAITLIST_*"| SQS
+  NOT -->|"ANNOUNCEMENT"| SQS
+
+  SQS -->|"event source mapping<br/>batch 10, partial failures"| CON
+  SCH -->|"invoke"| REM
+  CON -->|"SendEmail"| SES
+  REM -->|"SendEmail"| SES
+  REM -->|"forecast"| OWM
+  CON -->|"idempotent log"| DDB
+  REM -->|"idempotent log"| DDB
+
+  AUTH --> ATLAS
+  EVT --> ATLAS
+  REG --> ATLAS
+  INT -->|"atomic $inc"| ATLAS
+  NOT --> ATLAS
+  CON -->|"recipients"| ATLAS
+
+  api -.-> CROSS
+  async -.-> CROSS
