@@ -1,0 +1,34 @@
+=== 1. log events matching each filter pattern (last 60 min, all Lambdas)
+EVENT              COUNT
+AuthFailures       94
+LoginFailures      11
+Forbidden403       156
+ServerErrors5xx    18
+VenueClash409      6
+
+=== 2. CloudWatch metric sums (namespace CloudEvents, 5-min buckets)
+AuthFailures       94.0
+LoginFailures      11.0
+Forbidden403       156.0
+ServerErrors5xx    18.0
+VenueClash409      6.0
+
+=== 3. alarms
+RepeatedLoginFailures      ALARM              LoginFailures                        threshold=5.0
+ServerErrors               ALARM              ServerErrors5xx                      threshold=1.0
+DeadLetterQueueNotEmpty    ALARM              ApproximateNumberOfMessagesVisible   threshold=1.0
+High403Rate                ALARM              Forbidden403                         threshold=10.0
+
+=== 4. queues
+queue cloudevents-notifications:      visible=0 in-flight=0
+queue cloudevents-notifications-dlq:  visible=6 in-flight=0
+dead-lettered messages (peek):
+  {"probe":true}
+
+=== 5. most recent denied requests (audit log, DynamoDB)
+2026-11-25T02:28:54.808Z#4f522b40-d9b7-449d-bde0-634e7c11266a	forbidden	403	attendee
+2026-11-25T02:28:54.773Z#b1291515-72ed-407f-b461-e9f08b543e7b	forbidden	403	organizer
+2026-11-25T02:28:54.752Z#8a3ab04e-2ecf-4490-9b68-ec71455b0c18	forbidden	403	attendee
+2026-11-25T02:28:54.715Z#e688f19f-4393-4d4c-a610-0d823295b639	forbidden	403	attendee
+2026-11-25T02:28:54.693Z#e496934f-b6a3-46c7-a185-767f2fafb6df	authenticate	401	none
+None
