@@ -79,7 +79,7 @@ async function deployApi() {
   }
 
   await api.send(new gateway.CreateDeploymentCommand({ restApiId, stageName: NAMES.stage }));
-  return `http://${restApiId}.execute-api.localhost.floci.io:4566/${NAMES.stage}`;
+  return { id: restApiId, url: `http://${restApiId}.execute-api.localhost.floci.io:4566/${NAMES.stage}` };
 }
 
 module.exports = { deployApi };

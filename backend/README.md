@@ -176,6 +176,19 @@ The deploy scripts are in `deploy/`:
 | `api.js` | API Gateway REST API |
 | `frontend.js` | Builds the React app and uploads it to S3 |
 
+### On a public server
+
+On a Linux server with Docker and Node.js (ports 80 and 443 open, never 4566), add
+`PUBLIC_URL=https://<server name>` to `backend/.env`, allow the server's IP in Atlas, then:
+
+```bash
+npm run aws:up
+npm run deploy
+docker compose --profile public up -d gateway
+```
+
+The gateway (`deploy/gateway.js`) lets only the website, the API and the banner images through.
+
 ## AWS mapping
 
 | Component | Lambda functions | AWS services |
