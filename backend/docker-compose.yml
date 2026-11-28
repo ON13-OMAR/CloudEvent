@@ -1,0 +1,56 @@
+# Local development services only. Ports are bound to 127.0.0.1 because there is no authentication.
+name: cloudevents
+
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Web UI for browsing the database: http://localhost:8081
+  mongo-express:
+    image: mongo-express:1.0.2
+    ports:
+      - '127.0.0.1:8081:8081'
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_BASICAUTH: 'false'
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # Floci, the AWS emulator the app is deployed to ("npm run aws:up", then "npm run deploy").
+  floci:
+    image: floci/floci:latest
+    container_name: cloudevents-floci
+    ports:
+      - '127.0.0.1:4566:4566'
+    volumes:
+      - floci-data:/app/data
+      # Floci starts every Lambda function as a real container.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_HOSTNAME: floci # the name Lambda containers use to call Floci
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: cloudevents-aws
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: 'true' # private buckets really are private
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: 'true' # every Lambda is limited to its IAM role
+      FLOCI_SERVICES_IAM_SEED_DEPLOYER_PRINCIPAL: 'true' # admin identity "floci" for deploying
+    networks:
+      - aws
+
+networks:
+  aws:
+    name: cloudevents-aws
+
+volumes:
+  mongo-data:
+  floci-data:
