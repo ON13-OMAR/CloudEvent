@@ -21,7 +21,10 @@ const NAMES = {
   sender: 'no-reply@cloudevents.example',
 };
 
-const WEBSITE_URL = `http://${NAMES.webBucket}.s3-website.localhost.floci.io:4566`;
+// Set on a public server, e.g. https://name.region.cloudapp.azure.com. Empty on your own computer.
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/[/]+$/, '');
+
+const WEBSITE_URL = PUBLIC_URL || `http://${NAMES.webBucket}.s3-website.localhost.floci.io:4566`;
 
 // "floci" is the emulator's built-in administrator. The Lambdas never use it.
 const CLIENT = {
@@ -121,9 +124,9 @@ function lambdaEnvironment() {
     NODE_ENV: 'production',
     MONGO_URI,
     JWT_SECRET,
-    CORS_ORIGIN: `${WEBSITE_URL},http://localhost:5173`,
+    CORS_ORIGIN: PUBLIC_URL || `${WEBSITE_URL},http://localhost:5173`,
     AWS_ENDPOINT_URL: INTERNAL_ENDPOINT,
-    AWS_PUBLIC_ENDPOINT_URL: ENDPOINT,
+    AWS_PUBLIC_ENDPOINT_URL: PUBLIC_URL || ENDPOINT,
     S3_BUCKET_BANNERS: NAMES.bannersBucket,
     S3_BUCKET_EXPORTS: NAMES.exportsBucket,
     QUEUE_MODE: 'sqs',
@@ -143,6 +146,7 @@ module.exports = {
   APP,
   ENDPOINT,
   NAMES,
+  PUBLIC_URL,
   WEBSITE_URL,
   CLIENT,
   FUNCTIONS,

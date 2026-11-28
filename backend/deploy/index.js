@@ -6,6 +6,7 @@ const resources = require('./resources');
 const { deployFunctions } = require('./lambdas');
 const { deployApi } = require('./api');
 const { deployFrontend } = require('./frontend');
+const { writeGatewayConfig } = require('./gateway');
 
 async function main() {
   await fetch(config.ENDPOINT).catch(() => {
@@ -21,7 +22,10 @@ async function main() {
   await deployFunctions();
 
   console.log('API Gateway');
-  const apiUrl = await deployApi();
+  const api = await deployApi();
+  // On a public server the browser reaches the API through the gateway.
+  const apiUrl = config.PUBLIC_URL || api.url;
+  if (config.PUBLIC_URL) writeGatewayConfig(api.id);
 
   console.log('Frontend');
   await deployFrontend(apiUrl);

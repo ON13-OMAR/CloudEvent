@@ -30,6 +30,7 @@ services:
   floci:
     image: floci/floci:latest
     container_name: cloudevents-floci
+    restart: unless-stopped
     ports:
       - '127.0.0.1:4566:4566'
     volumes:
@@ -47,6 +48,20 @@ services:
     networks:
       - aws
 
+  # Public server only: HTTPS door to the website and API (configured by "npm run deploy").
+  gateway:
+    image: caddy:2
+    profiles: [public]
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      - aws
+
 networks:
   aws:
     name: cloudevents-aws
@@ -54,3 +69,4 @@ networks:
 volumes:
   mongo-data:
   floci-data:
+  caddy-data:
