@@ -1,9 +1,0 @@
-title = "CloudEvents gitleaks config"
-
-[extend]
-useDefault = true
-
-[allowlist]
-description = "Placeholders and Floci dummy credentials"
-regexes = ['''AWS_SECRET_ACCESS_KEY=test''', '''AWS_ACCESS_KEY_ID=test''']
-paths = ['''package-lock\.json''']

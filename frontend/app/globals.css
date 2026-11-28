@@ -1,0 +1,33 @@
+/* Basic look of the whole page. */
+:root {
+  --text: #1f2933;
+  --border: #d3d8de;
+  --background: #f5f6f7;
+  --primary: #1d5fbf;
+  --danger: #b3261e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+
+a {
+  color: var(--primary);
+}
