@@ -1,0 +1,5 @@
+# Secrets must never be committed.
+.env
+*.pem
+
+node_modules/
