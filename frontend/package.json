@@ -1,24 +1,28 @@
 {
-  "name": "@cloudevents/frontend",
-  "version": "0.1.0",
+  "name": "cloudevents-frontend",
+  "version": "1.0.0",
+  "description": "CloudEvents web app (React + Vite)",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "lint": "eslint app vite.config.js"
   },
   "dependencies": {
-    "leaflet": "^1.9.4",
-    "qrcode": "^1.5.4",
+    "@reduxjs/toolkit": "^2.5.0",
+    "axios": "^1.7.9",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.6"
+    "react-redux": "^9.2.0",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "vite": "^6.4.0"
   }
 }
